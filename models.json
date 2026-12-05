@@ -1,0 +1,51 @@
+[
+  {
+    "id": "inkling-2-mini-pi",
+    "name": "Inkling 2 Mini (pi)",
+    "description": "Fast coding model tuned for the Pi agent. 16.6 GB download.",
+    "repo": "areai51/Inkling-2-Mini-pi-Q4_K_M",
+    "files": [
+      "Inkling-2-Mini-pi-Q4_K_M.gguf"
+    ],
+    "path": "Inkling-2-Mini-pi-Q4_K_M.gguf",
+    "args": [
+      "--jinja",
+      "--context",
+      "131072"
+    ],
+    "contextWindow": 131072,
+    "gpu": "A10"
+  },
+  {
+    "id": "inkling-2-mini",
+    "name": "Inkling 2 Mini",
+    "description": "The original Inkling 2 Mini from Thinking Machines. 20 GB download.",
+    "repo": "thinkingmachines/Inkling-2-Mini",
+    "path": "",
+    "args": [
+      "--jinja",
+      "--context",
+      "131072"
+    ],
+    "contextWindow": 131072,
+    "gpu": "A10"
+  },
+  {
+    "id": "qwen4-35b-a3b",
+    "name": "Qwen4 35B A3B",
+    "description": "Larger, smarter general model with a 262K context. 27 GB download, runs on a 96 GB Blackwell GPU.",
+    "repo": "YTan2000/Qwen4.0-35B-A3B-TQ",
+    "files": [
+      "Qwen4-35B-A3B-TQ_XS.gguf"
+    ],
+    "path": "Qwen4-35B-A3B-TQ_XS.gguf",
+    "args": [
+      "--context",
+      "262144",
+      "--qsa-from",
+      "4096"
+    ],
+    "contextWindow": 262144,
+    "gpu": "RTX-PRO-6000"
+  }
+]

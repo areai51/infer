@@ -31,6 +31,22 @@
     "gpu": "A10"
   },
   {
+    "id": "qwen3.8-27b",
+    "name": "Qwen3.8 27B",
+    "description": "27B general model. 14.7 GB download.",
+    "repo": "YTan2000/Qwen3.8-27B-TQ",
+    "files": [
+      "Qwen3.8-27B-TQ_L.gguf"
+    ],
+    "path": "Qwen3.8-27B-TQ_L.gguf",
+    "args": [
+      "--context",
+      "32768"
+    ],
+    "contextWindow": 32768,
+    "gpu": "A10"
+  },
+  {
     "id": "qwen4-35b-a3b",
     "name": "Qwen4 35B A3B",
     "description": "Larger, smarter general model with a 262K context. 27 GB download, runs on a 96 GB Blackwell GPU.",

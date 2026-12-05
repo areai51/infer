@@ -2,9 +2,9 @@
 // infer: run an open model on a rented Modal GPU and plug it into Pi / T3 Code.
 import { fileURLToPath } from 'node:url';
 import { parseArgs, styleText } from 'node:util';
-import { confirm, select } from '@inquirer/prompts';
+import { confirm, password, select } from '@inquirer/prompts';
 import { ensureModalCli, ensureModalLogin, runModal } from './lib/modal.js';
-import { getApiKey, loadConfig, loadModels, saveConfig, USER_MODELS_PATH } from './lib/store.js';
+import { loadConfig, loadModels, saveConfig, USER_MODELS_PATH } from './lib/store.js';
 import { addToPi, piModelsPath } from './lib/pi.js';
 
 const SERVER_PY = fileURLToPath(new URL('./modal/server.py', import.meta.url));
@@ -121,10 +121,17 @@ async function start({ model: requestedId, gpu, context, pi }) {
   const model = withOverrides(chosen, { gpu, context });
   ok(`${model.name} on an ${GPU_LABELS[model.gpu] ?? model.gpu} GPU`);
 
-  const apiKey = getApiKey();
+  let apiKey = process.env.INFER_PROXY_TOKEN || loadConfig().proxyToken;
+  if (!apiKey && interactive) {
+    console.log('\nCreate a Modal proxy token at https://modal.com/settings/proxy-auth-tokens.');
+    apiKey = await password({ message: 'Proxy token (token ID.token secret):', mask: '*' });
+  }
+  if (!/^wk-[^.\s]+\.ws-[^.\s]+$/.test(apiKey || '')) {
+    throw new Error('A Modal proxy token is required in the form wk-... .ws-... (without spaces). Set INFER_PROXY_TOKEN or run interactively. Create one at https://modal.com/settings/proxy-auth-tokens.');
+  }
+  saveConfig({ ...loadConfig(), proxyToken: apiKey });
   const env = {
     INFER_CONFIG: JSON.stringify({ model, gpu: model.gpu, idleMinutes: IDLE_MINUTES }),
-    INFER_API_KEY: apiKey,
   };
 
   step(3, 'Setting up the server (the first run downloads the model, which can take a while)');

@@ -45,6 +45,7 @@ Any app that supports "OpenAI-compatible" providers can use the printed address 
 | --- | --- | --- |
 | `inkling-2-mini-pi` | [Inkling 2 Mini, tuned for Pi](https://huggingface.co/areai51/Inkling-2-Mini-pi-Q4_K_M) | A10 (24 GB) |
 | `inkling-2-mini` | [Inkling 2 Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | A10 (24 GB) |
+| `qwen3.8-27b` | [Qwen3.8 27B](https://huggingface.co/YTan2000/Qwen3.8-27B-TQ) | A10 (24 GB) |
 | `qwen4-35b-a3b` | [Qwen4 35B A3B](https://huggingface.co/YTan2000/Qwen4.0-35B-A3B-TQ) | L40S (48 GB) |
 
 Models are served with [tqLLM](https://tqllm.com).
@@ -77,8 +78,11 @@ built-in one replaces it.
 
 ## Privacy and cost
 
-- Your endpoint needs an API key. infer creates one and stores it in `~/.infer/config.json`,
-  readable only by you.
+- Your endpoint requires a [Modal proxy token](https://modal.com/settings/proxy-auth-tokens).
+  Create one in Modal and enter its ID and secret as `wk-....ws-...` when prompted, or set
+  `INFER_PROXY_TOKEN` for non-interactive use. infer stores it in `~/.infer/config.json`
+  with owner-only permissions and uses it as the API key for clients. Anyone with this
+  token can access endpoints in the Modal workspace or environment that accept it.
 - Model files are kept in a Modal volume named `infer-models`, so they download only once.
   Modal may charge for storage. Delete the volume from the Modal dashboard to remove them.
 - Only one GPU runs at a time. Starting a different model replaces the running one.

@@ -1,7 +1,7 @@
 """The Modal app that `infer start` deploys.
 
-The CLI passes the chosen model and GPU as JSON in INFER_CONFIG and the endpoint's
-API key in INFER_API_KEY. INFER_CONFIG is also baked into the image environment so
+The CLI passes the chosen model and GPU as JSON in INFER_CONFIG. It is also baked
+into the image environment so
 this module sees the same settings when Modal imports it inside the container.
 """
 
@@ -67,7 +67,6 @@ def download():
     image=server_image,
     gpu=CONFIG["gpu"],
     volumes={MODELS_DIR: volume},
-    secrets=[modal.Secret.from_dict({"INFER_API_KEY": os.environ.get("INFER_API_KEY", "")})],
     memory=32768,
     # Scale to zero after this much idle time, so an unused server costs nothing.
     scaledown_window=CONFIG["idleMinutes"] * 60,
@@ -76,12 +75,8 @@ def download():
     timeout=60 * 60,
 )
 @modal.concurrent(max_inputs=32)
-@modal.web_server(port=PORT, startup_timeout=15 * 60)
+@modal.web_server(port=PORT, startup_timeout=15 * 60, requires_proxy_auth=True)
 def serve():
-    api_key = os.environ["INFER_API_KEY"]
-    if not api_key:
-        raise RuntimeError("INFER_API_KEY is empty; refusing to serve without authentication.")
-
     subprocess.Popen(
         [
             "tqserve",
@@ -89,7 +84,6 @@ def serve():
             "--host", "0.0.0.0",
             "--port", str(PORT),
             "--name", MODEL["id"],
-            "--api-key", api_key,
             *MODEL.get("args", []),
         ]
     )

@@ -1,6 +1,6 @@
 {
   "name": "@areai51/infer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Run your own open AI model on a cloud GPU (via Modal) and use it in Pi or T3 Code",
   "type": "module",
   "bin": {
@@ -15,7 +15,15 @@
   "engines": {
     "node": ">=20.17"
   },
-  "keywords": ["llm", "gpu", "modal", "openai", "pi", "t3code", "inference"],
+  "keywords": [
+    "llm",
+    "gpu",
+    "modal",
+    "openai",
+    "pi",
+    "t3code",
+    "inference"
+  ],
   "license": "MIT",
   "publishConfig": {
     "access": "public"

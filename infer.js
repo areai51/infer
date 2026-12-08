@@ -26,10 +26,11 @@ ${styleText('bold', 'infer')} — run your own AI model on a cloud GPU, then use
 
 Usage:
   infer start [--model <id>]   Pick a model and start serving it
-      [--gpu <type>]           Use another Modal GPU (e.g. RTX-PRO-6000, L40S, H100)
+      [--gpu <type>]           Skip the GPU menu and use this Modal GPU (e.g. L40S, H100)
       [--context <tokens>]     Use a bigger or smaller context window (e.g. 262144)
       [--pi]                   Add the model to Pi and T3 Code without asking
   infer stop                   Shut the GPU server down
+  infer logs [--follow]        Show the GPU server's logs (use --follow to stream them live)
   infer models                 List the models you can run
 
 Add your own models in ${USER_MODELS_PATH}
@@ -51,7 +52,7 @@ async function chooseModel(models, requestedId, interactive) {
   return select({
     message: 'Which model do you want to run?',
     choices: models.map((m) => ({
-      name: `${m.name}  ${styleText('dim', `(${GPU_LABELS[m.gpu] ?? m.gpu} GPU)`)}`,
+      name: `${m.name}  ${styleText('dim', `(recommended GPU: ${GPU_LABELS[m.gpu] ?? m.gpu})`)}`,
       value: m,
       description: m.description,
     })),
@@ -64,7 +65,7 @@ async function waitUntilReady(baseUrl, apiKey) {
   let i = 0;
   // Animate only in a real terminal; elsewhere every frame would print as text.
   const live = process.stdout.isTTY;
-  if (!live) console.log('Starting the GPU and loading the model (usually under a minute)…');
+  if (!live) console.log('Starting the GPU and loading the model (the first start can take several minutes)…');
   const tick = live
     ? setInterval(() => {
         const secs = Math.round((Date.now() - started) / 1000);
@@ -79,18 +80,42 @@ async function waitUntilReady(baseUrl, apiKey) {
           signal: AbortSignal.timeout(60_000),
         });
         if (res.ok) return;
-      } catch {
+        // Modal's proxy rejects a wrong token immediately; waiting longer will not help.
+        if (res.status === 401 || res.status === 403) {
+          throw new Error(
+            `Modal rejected the proxy token (HTTP ${res.status}). Check it belongs to the same Modal workspace as this deploy, ` +
+              'then run `infer start` again. Create one at https://modal.com/settings/proxy-auth-tokens.',
+          );
+        }
+      } catch (err) {
+        if (err.message.startsWith('Modal rejected')) throw err;
         // Not up yet: Modal holds or drops requests while the server boots.
       }
       await new Promise((r) => setTimeout(r, 5000));
     }
-    throw new Error('The model did not come up within 20 minutes. See the logs at https://modal.com/apps');
+    throw new Error('The model did not come up within 20 minutes. Run `infer logs` to see what the server printed.');
   } finally {
     if (live) {
       clearInterval(tick);
       process.stdout.write('\r\x1b[K');
     }
   }
+}
+
+// Lets the user pick any Modal GPU; the cursor starts on the model's recommended one.
+async function chooseGpu(model, requestedGpu, interactive) {
+  if (requestedGpu || !interactive) return requestedGpu;
+  const label = (id) => GPU_LABELS[id] ?? id;
+  const ids = Object.keys(GPU_LABELS);
+  if (!ids.includes(model.gpu)) ids.push(model.gpu);
+  return select({
+    message: 'Which GPU do you want to run it on?',
+    default: model.gpu,
+    choices: ids.map((id) => ({
+      name: id === model.gpu ? `${label(id)}  ${styleText('dim', '(recommended)')}` : label(id),
+      value: id,
+    })),
+  });
 }
 
 function withOverrides(model, { gpu, context }) {
@@ -118,7 +143,7 @@ async function start({ model: requestedId, gpu, context, pi }) {
 
   step(2, 'Choosing a model');
   const chosen = await chooseModel(loadModels(), requestedId, interactive);
-  const model = withOverrides(chosen, { gpu, context });
+  const model = withOverrides(chosen, { gpu: await chooseGpu(chosen, gpu, interactive), context });
   ok(`${model.name} on an ${GPU_LABELS[model.gpu] ?? model.gpu} GPU`);
 
   let apiKey = process.env.INFER_PROXY_TOKEN || loadConfig().proxyToken;
@@ -150,6 +175,7 @@ async function start({ model: requestedId, gpu, context, pi }) {
   ok('Server deployed');
 
   step(4, 'Starting the model');
+  console.log(styleText('dim', '  Taking long? In another terminal run `infer logs --follow` to watch the server.'));
   await waitUntilReady(baseUrl, apiKey);
   ok(`${model.name} is live!`);
 
@@ -180,6 +206,11 @@ ${styleText('bold', 'Your model')}
   );
 }
 
+async function logs({ follow }) {
+  const cli = await ensureModalCli({ interactive: false });
+  await runModal(cli, ['app', 'logs', ...(follow ? ['-f'] : []), APP_NAME]);
+}
+
 async function stop() {
   const cli = await ensureModalCli({ interactive: false });
   await runModal(cli, ['app', 'stop', '--yes', APP_NAME], { quiet: true });
@@ -197,12 +228,13 @@ function listModels() {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { model: { type: 'string', short: 'm' }, gpu: { type: 'string' }, context: { type: 'string' }, pi: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } },
+    options: { model: { type: 'string', short: 'm' }, gpu: { type: 'string' }, context: { type: 'string' }, pi: { type: 'boolean' }, follow: { type: 'boolean', short: 'f' }, help: { type: 'boolean', short: 'h' } },
   });
   const command = positionals[0];
   if (values.help || !command) return console.log(HELP);
   if (command === 'start') return start(values);
   if (command === 'stop') return stop();
+  if (command === 'logs') return logs(values);
   if (command === 'models') return listModels();
   console.log(`Unknown command "${command}".\n${HELP}`);
   process.exitCode = 1;

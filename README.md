@@ -38,6 +38,7 @@ Any app that supports "OpenAI-compatible" providers can use the printed address 
 | `infer start --model qwen4-35b-a3b` | Start a specific model without the menu |
 | `infer models` | List the models you can run |
 | `infer stop` | Shut the GPU down now |
+| `infer logs [--follow]` | Show the GPU server's logs (stream live with `--follow`) |
 
 ## Models
 
